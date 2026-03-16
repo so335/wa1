@@ -1,0 +1,1592 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كأس التفوق - نظام التكريم المتكامل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --royal-red: #8B0000;
+            --royal-red-dark: #5C0011;
+            --gold: #FFD700;
+            --gold-light: #FFF8DC;
+            --cream: #FFF8E7;
+        }
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: linear-gradient(135deg, #1a0000 0%, var(--royal-red-dark) 100%);
+            min-height: 100vh;
+            color: var(--cream);
+            overflow-x: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, var(--royal-red-dark), var(--royal-red), var(--royal-red-dark));
+            padding: 20px;
+            text-align: center;
+            border-bottom: 5px solid var(--gold);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            position: relative;
+        }
+        
+        .header h1 {
+            color: var(--gold);
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+        
+        .date-display {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,215,0,0.2);
+            padding: 10px 20px;
+            border-radius: 30px;
+            border: 2px solid var(--gold);
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+        
+        @media (max-width: 900px) {
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .date-display { position: static; transform: none; margin-top: 15px; display: inline-block; }
+        }
+        
+        .card {
+            background: rgba(139,0,0,0.8);
+            border: 3px solid var(--gold);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+        
+        .card-title {
+            color: var(--gold);
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,215,0,0.05));
+            border: 2px solid var(--gold);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover { transform: translateY(-5px); }
+        
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--gold);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .stat-label {
+            font-size: 1rem;
+            color: var(--cream);
+            margin-top: 5px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+            border: 1px solid var(--gold);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), #FFA500);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--royal-red-dark);
+        }
+        
+        .student-list {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        
+        .student-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(255,215,0,0.1);
+            border-radius: 10px;
+            border-right: 4px solid var(--gold);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .student-item:hover { background: rgba(255,215,0,0.2); }
+        
+        .student-item.selected {
+            background: rgba(255,215,0,0.4);
+            border-right: 4px solid #00ff00;
+            box-shadow: 0 0 15px rgba(255,215,0,0.3);
+        }
+        
+        .honor-badge {
+            background: var(--gold);
+            color: var(--royal-red-dark);
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+        
+        .word-btn {
+            background: rgba(255,215,0,0.1);
+            border: 2px solid var(--gold);
+            color: var(--gold-light);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        
+        .word-btn:hover, .word-btn.active {
+            background: var(--gold);
+            color: var(--royal-red-dark);
+            transform: scale(1.1);
+        }
+        
+        .honoree-card {
+            background: linear-gradient(135deg, rgba(255,215,0,0.2), rgba(255,215,0,0.05));
+            border: 3px solid var(--gold);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 10px;
+            text-align: center;
+            animation: glow 2s ease-in-out infinite alternate;
+            display: inline-block;
+            min-width: 200px;
+        }
+        
+        @keyframes glow {
+            from { box-shadow: 0 0 10px rgba(255,215,0,0.3); }
+            to { box-shadow: 0 0 30px rgba(255,215,0,0.6); }
+        }
+        
+        .crown-icon {
+            font-size: 3rem;
+            color: var(--gold);
+            animation: bounce 1s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .select-btn {
+            background: linear-gradient(90deg, var(--gold), #DAA520);
+            color: var(--royal-red-dark);
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 20px 10px;
+            box-shadow: 0 10px 30px rgba(255,215,0,0.3);
+            transition: transform 0.3s;
+        }
+        
+        .select-btn:hover:not(:disabled) { transform: scale(1.05); }
+        .select-btn:disabled { background: #666; cursor: not-allowed; opacity: 0.6; }
+        
+        .action-btn {
+            background: rgba(255,215,0,0.1);
+            border: 2px solid var(--gold);
+            color: var(--gold-light);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-family: 'Cairo', sans-serif;
+            font-weight: 600;
+            margin: 5px;
+            transition: all 0.3s;
+        }
+        
+        .action-btn:hover {
+            background: var(--gold);
+            color: var(--royal-red-dark);
+        }
+        
+        .import-area {
+            background: rgba(0,100,0,0.2);
+            border: 2px dashed #4CAF50;
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .history-table th, .history-table td {
+            padding: 12px;
+            text-align: right;
+            border-bottom: 1px solid rgba(255,215,0,0.3);
+        }
+        
+        .history-table th {
+            background: rgba(255,215,0,0.2);
+            color: var(--gold);
+            font-weight: 700;
+        }
+        
+        .history-table tr:hover {
+            background: rgba(255,215,0,0.1);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--gold);
+            color: var(--royal-red-dark);
+            padding: 20px 30px;
+            border-radius: 15px;
+            font-weight: 700;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.5s ease;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+        
+        .notification.show { transform: translateX(0); }
+        .notification.error { background: #ff6b6b; color: white; }
+        
+        /* مؤثرات الاحتفال */
+        .balloon {
+            position: fixed;
+            bottom: -100px;
+            width: 50px;
+            height: 60px;
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+            animation: float-up 6s ease-in forwards;
+        }
+        
+        @keyframes float-up {
+            0% { transform: translateY(0) translateX(0); opacity: 1; }
+            100% { transform: translateY(-110vh) translateX(20px); opacity: 0; }
+        }
+        
+        .celebration-text {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, var(--gold), #FFA500);
+            color: var(--royal-red-dark);
+            padding: 30px 50px;
+            border-radius: 20px;
+            font-size: 2.5rem;
+            font-weight: 900;
+            z-index: 10000;
+            text-align: center;
+            animation: pop-in 1s ease-out forwards;
+            border: 5px solid white;
+        }
+        
+        @keyframes pop-in {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .sparkle {
+            position: fixed;
+            font-size: 30px;
+            z-index: 9998;
+            pointer-events: none;
+            animation: sparkle 2s ease-in-out forwards;
+        }
+        
+        @keyframes sparkle {
+            0% { transform: scale(0) rotate(0deg); opacity: 0; }
+            50% { transform: scale(1.5) rotate(180deg); opacity: 1; }
+            100% { transform: scale(0) rotate(360deg); opacity: 0; }
+        }
+        
+        .firework-particle {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            z-index: 9997;
+            pointer-events: none;
+            animation: explode 1.5s ease-out forwards;
+        }
+        
+        @keyframes explode {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+        
+        .shake { animation: shake 0.5s ease-in-out; }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .parents-section {
+            background: linear-gradient(90deg, rgba(255,215,0,0.1), rgba(255,215,0,0.05));
+            border: 3px solid var(--gold);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            margin-top: 30px;
+        }
+        
+        .parents-message {
+            font-size: 1.3rem;
+            line-height: 2;
+            color: var(--cream);
+            font-style: italic;
+            max-width: 800px;
+            margin: 20px auto;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.2);
+            padding: 20px;
+            border-radius: 15px;
+            border: 2px solid rgba(255,215,0,0.3);
+            transition: all 0.3s;
+        }
+        
+        .file-input { display: none; }
+        
+        .chart-container {
+            position: relative;
+            height: 250px;
+            margin-top: 20px;
+        }
+        
+        .top-student-card {
+            background: linear-gradient(135deg, rgba(255,215,0,0.3), rgba(255,215,0,0.1));
+            border: 3px solid var(--gold);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .export-section {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid rgba(255,215,0,0.3);
+        }
+    
+        /* ====== البطاقات الفردية الذهبية ====== */
+        #honoreesContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            padding: 20px;
+            direction: rtl;
+        }
+
+        .individual-golden-card {
+            background: linear-gradient(145deg, #FFD700, #FFA500, #FFD700);
+            border: 5px solid #B8860B;
+            border-radius: 25px;
+            padding: 30px 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 15px 40px rgba(0,0,0,0.4),
+                inset 0 0 20px rgba(255,255,255,0.4),
+                0 0 30px rgba(255,215,0,0.5);
+            opacity: 0;
+            transform: scale(0.8) translateY(50px);
+            min-height: 450px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        @keyframes cardAppear {
+            0% { 
+                transform: scale(0.5) translateY(100px); 
+                opacity: 0; 
+            }
+            60% { 
+                transform: scale(1.05) translateY(-10px); 
+                opacity: 1; 
+            }
+            100% { 
+                transform: scale(1) translateY(0); 
+                opacity: 1; 
+            }
+        }
+
+        @keyframes cardShineGold {
+            from { 
+                box-shadow: 0 15px 40px rgba(0,0,0,0.4), inset 0 0 20px rgba(255,255,255,0.4), 0 0 30px rgba(255,215,0,0.5);
+            }
+            to { 
+                box-shadow: 0 20px 50px rgba(0,0,0,0.5), inset 0 0 30px rgba(255,255,255,0.6), 0 0 50px rgba(255,215,0,0.8);
+            }
+        }
+
+        .card-inner-shine {
+            position: absolute;
+            top: -100%;
+            left: -100%;
+            width: 300%;
+            height: 300%;
+            background: linear-gradient(
+                45deg,
+                transparent 40%,
+                rgba(255,255,255,0.6) 50%,
+                transparent 60%
+            );
+            animation: innerShine 4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        @keyframes innerShine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .card-header-gold {
+            position: relative;
+            z-index: 2;
+            margin-bottom: 20px;
+        }
+
+        .crown-icon-large {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            animation: crownBounceGold 1.5s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px rgba(139,69,19,0.5));
+        }
+
+        @keyframes crownBounceGold {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-10px) scale(1.1); }
+        }
+
+        .honor-badge-top {
+            background: linear-gradient(90deg, #8B4513, #A0522D);
+            color: #FFD700;
+            padding: 8px 25px;
+            border-radius: 25px;
+            font-weight: 900;
+            font-size: 1.2rem;
+            display: inline-block;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .student-name-section {
+            background: rgba(139,69,19,0.1);
+            border: 3px solid #8B4513;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 15px 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .name-label {
+            font-size: 0.9rem;
+            color: #8B4513;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .student-main-name {
+            font-size: 2rem;
+            font-weight: 900;
+            color: #5C0011;
+            text-shadow: 2px 2px 4px rgba(255,255,255,0.8);
+            margin-bottom: 5px;
+            line-height: 1.3;
+        }
+
+        .student-main-class {
+            font-size: 1.1rem;
+            color: #8B4513;
+            font-weight: 600;
+        }
+
+        .phrase-section-gold {
+            background: linear-gradient(90deg, rgba(139,0,0,0.15), rgba(139,0,0,0.05));
+            border: 3px dashed #B8860B;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 15px 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .phrase-label-gold {
+            font-size: 0.85rem;
+            color: #8B4513;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .phrase-text-gold {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #5C0011;
+            line-height: 1.5;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.9);
+        }
+
+        .honor-count-section {
+            background: linear-gradient(90deg, #8B4513, #A0522D);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .medal-icon {
+            font-size: 1.5rem;
+        }
+
+        .honor-number {
+            color: #FFD700;
+            font-weight: 900;
+            font-size: 1.1rem;
+        }
+
+        .card-footer-date {
+            font-size: 0.9rem;
+            color: #8B4513;
+            font-weight: 600;
+            margin-top: 10px;
+            position: relative;
+            z-index: 2;
+        }
+
+        @media (max-width: 768px) {
+            #honoreesContainer {
+                grid-template-columns: 1fr;
+                padding: 10px;
+            }
+            .individual-golden-card {
+                padding: 25px 20px;
+                min-height: 400px;
+            }
+            .student-main-name {
+                font-size: 1.6rem;
+            }
+            .phrase-text-gold {
+                font-size: 1.2rem;
+            }
+        }
+        </style>
+<base target="_blank">
+</head>
+<body>
+    <header class="header">
+        <div class="date-display" id="currentDate"></div>
+        <h1><i class="fas fa-trophy"></i> كأس التفوق <i class="fas fa-trophy"></i></h1>
+        <div style="color: var(--gold); margin-top: 10px;">مدرسة المعرفة الثانوية للبنات - مادة اللغة العربية</div>
+    </header>
+    
+    <div class="container">
+        <!-- الإحصائيات الرئيسية -->
+        <div class="grid-3">
+            <div class="stat-card">
+                <div class="stat-number" id="totalStudents">0</div>
+                <div class="stat-label">إجمالي الطالبات</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalHonored">0</div>
+                <div class="stat-label">المكرمات حتى اليوم</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="honorPercentage" style="width: 0%">0%</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="todayHonorees">0</div>
+                <div class="stat-label">تكريمات اليوم</div>
+                <div id="todayDate" style="color: var(--gold); font-size: 0.9rem; margin-top: 5px;"></div>
+            </div>
+        </div>
+        
+        <!-- الاستيراد والقائمة -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-file-excel"></i> استيراد الأسماء</div>
+                <div class="import-area">
+                    <p style="margin-bottom: 15px;">الملف يجب أن يحتوي على عمودين: <strong>الاسم</strong> و <strong>الصف</strong></p>
+                    <input type="file" id="excelFile" class="file-input" accept=".xlsx,.xls,.csv" onchange="importExcel(event)">
+                    <button class="action-btn" onclick="document.getElementById('excelFile').click()">
+                        <i class="fas fa-upload"></i> اختيار ملف Excel
+                    </button>
+                    <button class="action-btn" onclick="downloadTemplate()">
+                        <i class="fas fa-download"></i> نموذج
+                    </button>
+                    <div id="importStatus" style="margin-top: 15px; color: #4CAF50; font-weight: 700;"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><i class="fas fa-chart-pie"></i> توزيع التكريمات</div>
+                <div class="chart-container">
+                    <canvas id="honorChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- حاملة الكأس -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-crown"></i> حاملة كأس التفوق (الأكثر تكريماً)</div>
+            <div id="topStudentContainer">
+                <div class="top-student-card" id="topStudentCard" style="display: none;">
+                    <div style="font-size: 3rem; color: var(--gold);"><i class="fas fa-trophy"></i></div>
+                    <div style="font-size: 1.8rem; font-weight: 700; color: var(--gold); margin: 10px 0;" id="topStudentName">-</div>
+                    <div style="color: var(--cream);" id="topStudentClass">-</div>
+                    <div style="background: var(--gold); color: var(--royal-red-dark); padding: 10px 25px; border-radius: 25px; display: inline-block; margin-top: 15px; font-weight: 700; font-size: 1.2rem;">
+                        <i class="fas fa-medal"></i> <span id="topStudentCount">0</span> مرات تكريم
+                    </div>
+                </div>
+                <div id="noTopStudent" style="text-align: center; padding: 40px; color: var(--gold);">
+                    لم يتم التكريم بعد - ابدأ بتكريم طالباتك المتميزات
+                </div>
+            </div>
+        </div>
+        
+        <!-- قائمة الطالبات -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-users"></i> قائمة الطالبات ومرات التكريم</div>
+            <div class="student-list" id="studentList"></div>
+            <div style="margin-top: 15px; display: flex; flex-wrap: wrap; gap: 10px;">
+                <button class="action-btn" onclick="selectAll()"><i class="fas fa-check"></i> تحديد الكل</button>
+                <button class="action-btn" onclick="clearSelection()"><i class="fas fa-undo"></i> إلغاء</button>
+                <button class="action-btn" onclick="clearAllData()" style="border-color: #ff4444; color: #ff4444;"><i class="fas fa-trash"></i> حذف الكل</button>
+            </div>
+        </div>
+        
+        <!-- الكلمات والعبارات التحفيزية -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-star"></i> اختيار العبارة التحفيزية المناسبة</div>
+            <div style="margin-bottom: 20px;">
+                <label style="color: var(--gold); font-weight: 700; display: block; margin-bottom: 10px;">اختر العبارة المناسبة للطالبات:</label>
+                <select id="phraseSelect" onchange="selectPhrase(this.value)" style="width: 100%; padding: 15px; font-family: 'Cairo', sans-serif; font-size: 1.1rem; border: 2px solid var(--gold); border-radius: 10px; background: rgba(0,0,0,0.3); color: var(--cream); cursor: pointer;">
+                    <option value="">-- اختر عبارة تحفيزية كاملة --</option>
+                    <optgroup label="🎤 للإلقاء والأداء الصوتي">
+                        <option value="صوتكِ جهوري وواضح يملأ المكان">صوتكِ جهوري وواضح يملأ المكان 🎙️</option>
+                        <option value="إلقاؤكِ قوي ومؤثر يجذب الانتباه">إلقاؤكِ قوي ومؤثر يجذب الانتباه 🎯</option>
+                        <option value="نبرة صوتكِ جميلة ومتناغمة">نبرة صوتكِ جميلة ومتناغمة 🎵</option>
+                        <option value="وضوح نطقكِ يُسهل فهم المعنى">وضوح نطقكِ يُسهل فهم المعنى 🔊</option>
+                        <option value="إيقاعكِ في القراءة مثالي ومتوازن">إيقاعكِ في القراءة مثالي ومتوازن ⏱️</option>
+                        <option value="تنوع نبرات صوتكِ يُحسن الأداء">تنوع نبرات صوتكِ يُحسن الأداء 🌊</option>
+                        <option value="أداؤكِ الصوتي واثق ومقنع">أداؤكِ الصوتي واثق ومقنع 💪</option>
+                        <option value="توقفاتكِ في القراءة في أماكنها الصحيحة">توقفاتكِ في القراءة في أماكنها الصحيحة ⏸️</option>
+                        <option value="سرعة قراءتكِ مناسبة ومريحة للسامع">سرعة قراءتكِ مناسبة ومريحة للسامع 🐢</option>
+                        <option value="صوتكِ يعبر عن مشاعر النص بوضوح">صوتكِ يعبر عن مشاعر النص بوضوح 💖</option>
+                    </optgroup>
+                    <optgroup label="🗣️ للفصاحة والبلاغة">
+                        <option value="لغتكِ الفصحى سليمة خالية من العامية">لغتكِ الفصحى سليمة خالية من العامية 📜</option>
+                        <option value="أسلوبكِ البلاغي راقٍ ومُحكم">أسلوبكِ البلاغي راقٍ ومُحكم 🎨</option>
+                        <option value="اختياركِ للألفاظ دقيق وموفق">اختياركِ للألفاظ دقيق وموفق ✨</option>
+                        <option value="تركيبكِ الجمل سليم وصحيح">تركيبكِ الجمل سليم وصحيح 🏗️</option>
+                        <option value="أسلوبكِ في التعبير فصيح ورائع">أسلوبكِ في التعبير فصيح ورائع 🌟</option>
+                        <option value="بلاغة كلامكِ تُبهر السامعين">بلاغة كلامكِ تُبهر السامعين 👏</option>
+                        <option value="إجادتكِ للغة العربية تظهر جلياً">إجادتكِ للغة العربية تظهر جلياً 💎</option>
+                        <option value="حسن تعبيركِ يُشعرنا بعمق فهمكِ">حسن تعبيركِ يُشعرنا بعمق فهمكِ 🧠</option>
+                    </optgroup>
+                    <optgroup label="📖 للتحليل والفهم">
+                        <option value="تحليلكِ للنص أدبي عميق ومميز">تحليلكِ للنص أدبي عميق ومميز 🔍</option>
+                        <option value="فهمكِ للمعنى الظاهر والباطن واضح">فهمكِ للمعنى الظاهر والباطن واضح 💡</option>
+                        <option value="استنتاجاتكِ للنص منطقية وصحيحة">استنتاجاتكِ للنص منطقية وصحيحة ✅</option>
+                        <option value="ربطكِ بين الأفكار متسلسل وذكي">ربطكِ بين الأفكار متسلسل وذكي 🔗</option>
+                        <option value="تفسيركِ للأبيات شافٍ وكافٍ">تفسيركِ للأبيات شافٍ وكافٍ 📚</option>
+                        <option value="إجابتكِ تعكس فهماً أدبياً راقياً">إجابتكِ تعكس فهماً أدبياً راقياً 🌹</option>
+                        <option value="استشعاركِ للجماليات الأدبية رائع">استشعاركِ للجماليات الأدبية رائع 🎭</option>
+                    </optgroup>
+                    <optgroup label="✍️ للكتابة والإبداع">
+                        <option value="خطكِ واضح وجميل ومقروء">خطكِ واضح وجميل ومقروء ✍️</option>
+                        <option value="أسلوبكِ الكتابي متميز وشخصي">أسلوبكِ الكتابي متميز وشخصي 📝</option>
+                        <option value="إبداعكِ في التعبير الكتابي يُبهر">إبداعكِ في التعبير الكتابي يُبهر 💫</option>
+                        <option value="تنظيم فقراتكِ منطقي ومترابط">تنظيم فقراتكِ منطقي ومترابط 📋</option>
+                        <option value="خالية إملائية كتابتكِ من الأخطاء">خالية إملائية كتابتكِ من الأخطاء 🎯</option>
+                        <option value="أفكاركِ الأدبية أصيلة ومبتكرة">أفكاركِ الأدبية أصيلة ومبتكرة 💡</option>
+                    </optgroup>
+                    <optgroup label="🎭 للحضور والثقة">
+                        <option value="حضوركِ القوي يُشعرنا بثقتكِ بنفسكِ">حضوركِ القوي يُشعرنا بثقتكِ بنفسكِ 👑</option>
+                        <option value="ثقتكِ في الأداء تُنقل الإحساس بقوة">ثقتكِ في الأداء تُنقل الإحساس بقوة 💪</option>
+                        <option value="اتزانكِ أثناء الحديث مُحترف">اتزانكِ أثناء الحديث مُحترف ⚖️</option>
+                        <option value="نظراتكِ للجمهور واثقة وجريئة">نظراتكِ للجمهور واثقة وجريئة 👀</option>
+                        <option value="تأثيركِ على الحضور ملحوظ ومميز">تأثيركِ على الحضور ملحوظ ومميز 🌟</option>
+                        <option value="أناقتكِ في العرض تزيد من جماله">أناقتكِ في العرض تزيد من جماله 🌸</option>
+                    </optgroup>
+                    <optgroup label="🌟 للمشاركة والتفاعل">
+                        <option value="مشاركتكِ الفعالة أثرت الحصة جداً">مشاركتكِ الفعالة أثرت الحصة جداً 🎉</option>
+                        <option value="تفاعلكِ المستمر يُحفز زميلاتكِ">تفاعلكِ المستمر يُحفز زميلاتكِ ⚡</option>
+                        <option value="إجاباتكِ متنوعة ومفيدة للجميع">إجاباتكِ متنوعة ومفيدة للجميع 🎁</option>
+                        <option value="حلقتكِ النقاشية غنية بالأفكار">حلقتكِ النقاشية غنية بالأفكار 💭</option>
+                        <option value="أسئلتكِ الذكية أثرت النقاش">أسئلتكِ الذكية أثرت النقاش ❓</option>
+                        <option value="تفكيركِ النقدي متميز ومُحكم">تفكيركِ النقدي متميز ومُحكم 🧠</option>
+                        <option value="تفاعلكِ مع النص أظهر فهمكِ العميق">تفاعلكِ مع النص أظهر فهمكِ العميق 🔗</option>
+                        <option value="مبادراتكِ في المشاركة مُقدرة">مبادراتكِ في المشاركة مُقدرة 👏</option>
+                        <option value="تفاعلكِ الإيجابي يرفع مستوى الحصة">تفاعلكِ الإيجابي يرفع مستوى الحصة 📈</option>
+                        <option value="مساهماتكِ تُغني النقاش الأدبي">مساهماتكِ تُغني النقاش الأدبي 📚</option>
+                        <option value="حضوركِ الذهني في الحصة مميز">حضوركِ الذهني في الحصة مميز 🧘‍♀️</option>
+                        <option value="إقبالكِ على المشاركة يُبهرنا">إقبالكِ على المشاركة يُبهرنا 🤩</option>
+                    </optgroup>
+                    <optgroup label="⏰ للالتزام والانضباط">
+                        <option value="التزامكِ الدائم بمواعيد الحصة مُقدر">التزامكِ الدائم بمواعيد الحصة مُقدر ⏰</option>
+                        <option value="حضوركِ المنتظم يُظهر جديتكِ">حضوركِ المنتظم يُظهر جديتكِ 📅</option>
+                        <option value="انضباطكِ في إعداد الدروس مُبهر">انضباطكِ في إعداد الدروس مُبهر 📖</option>
+                        <option value="تسليمكِ للواجبات في موعدها ممتاز">تسليمكِ للواجبات في موعدها ممتاز 📝</option>
+                        <option value="التزامكِ بالنظام يُساعد الجميع">التزامكِ بالنظام يُساعد الجميع 🛡️</option>
+                        <option value="جديتكِ في التحضير تظهر في أدائكِ">جديتكِ في التحضير تظهر في أدائكِ 🎭</option>
+                        <option value="مسؤوليتكِ تجاه الدراسة تُثمر نجاحاً">مسؤوليتكِ تجاه الدراسة تُثمر نجاحاً 🏆</option>
+                        <option value="انضباطكِ الأكاديمي نموذج يُحتذى">انضباطكِ الأكاديمي نموذج يُحتذى 👩‍🎓</option>
+                        <option value="التزامكِ بتعليمات المعلمة مُقدر">التزامكِ بتعليمات المعلمة مُقدر 📋</option>
+                        <option value="نظامكِ وترتيبكِ يُسهلان التعلم">نظامكِ وترتيبكِ يُسهلان التعلم 📂</option>
+                        <option value="حرصكِ على الاستفادة واضح وجلي">حرصكِ على الاستفادة واضح وجلي 💎</option>
+                        <option value="مواظبتكِ على المذاكرة تُبهرنا">مواظبتكِ على المذاكرة تُبهرنا 📚</option>
+                    </optgroup>
+                </select>
+            </div>
+            <div style="text-align: center; font-size: 1.2rem; background: rgba(255,215,0,0.1); padding: 15px; border-radius: 10px; border: 2px solid var(--gold);">
+                <span style="color: var(--gold);">العبارة المختارة:</span>
+                <span id="currentWord" style="color: #00ff00; font-weight: 700; font-size: 1.4rem; margin-right: 10px;">لم تُختر بعد</span>
+            </div>
+        </div>
+        
+        <!-- زر التكريم -->
+        <div class="card" style="text-align: center;">
+            <button class="select-btn" id="honorBtn" onclick="honorStudents()" disabled>
+                <i class="fas fa-crown"></i> تكريم المختارات
+            </button>
+        </div>
+        
+        <!-- المكرمات اليوم -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-award"></i> طالبات التميز لهذا اليوم</div>
+            <div id="honoreesContainer" style="text-align: center;"></div>
+        </div>
+        
+        <!-- سجل التكريمات -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-history"></i> سجل التكريمات التفصيلي</div>
+            <div style="overflow-x: auto;">
+                <table class="history-table" id="historyTable">
+                    <thead>
+                        <tr>
+                            <th>التاريخ</th>
+                            <th>اليوم</th>
+                            <th>اسم الطالبة</th>
+                            <th>الصف</th>
+                            <th>الكلمة التحفيزية</th>
+                            <th>رقم التكريم</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyBody">
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--gold); padding: 30px;">لا توجد تكريمات مسجلة بعد</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="export-section">
+                <button class="action-btn" onclick="exportToExcel()">
+                    <i class="fas fa-file-export"></i> تصدير السجل إلى Excel
+                </button>
+                <button class="action-btn" onclick="exportFullReport()">
+                    <i class="fas fa-file-pdf"></i> تصدير تقرير كامل
+                </button>
+            </div>
+        </div>
+        
+        <!-- أولياء الأمور -->
+        <div class="parents-section">
+            <div class="card-title" style="border: none; justify-content: center;"><i class="fas fa-heart"></i> رسالة شكر لأولياء الأمور</div>
+            <div class="parents-message" id="parentsMessage">اضغط على الزر أدناه لعرض رسالة شكر متجددة</div>
+            <button class="action-btn" onclick="refreshParentsMessage()" style="font-size: 1.1rem;">
+                <i class="fas fa-sync-alt"></i> رسالة جديدة
+            </button>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification"></div>
+
+    <script>
+        // ========== البيانات والحالة ==========
+        let students = JSON.parse(localStorage.getItem('honorStudents')) || [];
+        let honorHistory = JSON.parse(localStorage.getItem('honorHistory')) || [];
+        let selectedStudents = [];
+        let selectedWord = "";
+        let audioContext = null;
+        let currentMessageIndex = 0;
+        let honorChart = null;
+        
+        const parentsMessages = [
+            "شكراً لكم أولياء الأمور الكرام على متابعتكم المستمرة ودعمكم لنا",
+            "تقديراً لجهودكم في تربية النشء وتعاونكم مع المدرسة",
+            "بفضل تعاونكم نحقق النجاح معاً - شكراً لثقتكم الغالية",
+            "أولياء الأمور الأفاضل: نجاح أبنائنا يبدأ من بيوتكم الطيبة",
+            "شكراً لكم على الاهتمام والمتابعة المستمرة لأداء بناتكم",
+            "نقدّر عالياً دوركم البناء في متابعة التحصيل الدراسي لبناتكم",
+            "بفضل الله ثم بفضل تعاونكم نرى التميز في أداء الطالبات",
+            "شكراً لكم على الردود السريعة والتواصل المستمر معنا",
+            "أنتم شركاؤنا في بناء المستقبل - شكراً لتواجدكم الدائم",
+            "معاً نصنع النجاح: بيت + مدرسة = تفوق",
+            "تعاونكم معنا يصنع الفرق في حياة بناتكم",
+            "شكراً لأنكم تؤمنون بأهمية التعليم وتدعمونه باستمرار",
+            "أبوابنا مفتوحة دائماً بفضل تفاهمنا وتعاونكم المثمر",
+            "نجاح الطالبة يبدأ من بيت يقدّر العلم - شكراً لكم",
+            "دعمكم لبناتكم يُلهمنا للإبداع في التدريس والتوجيه",
+            "نرى في عيون بناتكم ما زرعتموه من قيم نبيلة - شكراً لكم",
+            "أنتم الأبطال خلف الكواليس: نجاح كل طالبة فضلٌ لكم",
+            "شكراً لأنكم تمنحونا ثقتكم الغالية وتدعمونا دائماً",
+            "نحتفي بتفوق بناتكم ونحتفي بكم أنتم الأساس الحقيقي",
+            "قلوبنا تُحيّيكم على جهودكم المباركة في تربية الأجيال",
+            "التربية الصالحة تبدأ من البيت - شكراً لأنكم نموذجاً يُحتذى",
+            "تعاونكم يُعلّم بناتكم قيمة المسؤولية والالتزام والانضباط",
+            "شكراً لأنكم تُقدّرون جهد المعلمة وتشكرونها على تفانيها",
+            "أنتم تُعلّمونا معنى الشراكة الحقيقية في بناء المستقبل",
+            "دعمكم لبناتكم يُعلّمهن الثقة بالنفس والاعتزاز بالذات",
+            "في هذا اليوم المبارك، نُحيّي جهودكم المستمرة والمباركة",
+            "مع بداية الفصل الدراسي، شكراً لاستعدادكم معنا للعام الجديد",
+            "في نهاية الفصل، نُقدّر تعاونكم طوال الفترة الدراسية",
+            "شكراً لأنكم جعلتم هذا العام عاماً استثنائياً مليئاً بالنجاح",
+            "أنتم نعمة في كل فصل دراسي وفي كل عام - شكراً من القلب"
+        ];
+        
+        // ========== التهيئة ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDate();
+            renderStudents();
+            updateStats();
+            renderHistory();
+            initChart();
+            
+            document.addEventListener('click', function initAudio() {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+            }, { once: true });
+        });
+        
+        function updateDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('currentDate').textContent = now.toLocaleDateString('ar-SA', options);
+            document.getElementById('todayDate').textContent = now.toLocaleDateString('ar-SA');
+        }
+        
+        // ========== استيراد Excel ==========
+        function importExcel(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                    processExcelData(jsonData);
+                } catch (error) {
+                    showNotification('❌ خطأ في قراءة الملف!', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+        
+        function processExcelData(data) {
+            if (!data || data.length < 2) {
+                showNotification('❌ الملف فارغ!', 'error');
+                return;
+            }
+            
+            const headers = data[0].map(h => String(h).trim().toLowerCase());
+            let nameIndex = headers.findIndex(h => h.includes('اسم') || h.includes('name') || h.includes('طالب'));
+            let classIndex = headers.findIndex(h => h.includes('صف') || h.includes('class') || h.includes('grade') || h.includes('شعبة'));
+            
+            if (nameIndex === -1) nameIndex = 0;
+            if (classIndex === -1) classIndex = 1;
+            
+            const validClasses = ['أولى ثانوي', 'ثانية ثانوي', 'ثالثة ثانوي'];
+            let importedCount = 0;
+            let skippedCount = 0;
+            
+            for (let i = 1; i < data.length; i++) {
+                const row = data[i];
+                if (!row || !row[nameIndex]) continue;
+                
+                let name = String(row[nameIndex]).trim();
+                let cls = row[classIndex] ? String(row[classIndex]).trim() : '';
+                
+                if (!name || name.length < 2) continue;
+                
+                // توحيد الصف
+                if (!validClasses.includes(cls)) {
+                    const lower = cls.toLowerCase();
+                    if (lower.includes('أولى') || lower.includes('اولى') || lower.includes('1')) cls = 'أولى ثانوي';
+                    else if (lower.includes('ثانية') || lower.includes('ثاني') || lower.includes('2')) cls = 'ثانية ثانوي';
+                    else if (lower.includes('ثالثة') || lower.includes('ثالث') || lower.includes('3')) cls = 'ثالثة ثانوي';
+                    else cls = 'أولى ثانوي';
+                }
+                
+                const exists = students.some(s => s.name === name && s.class === cls);
+                if (!exists) {
+                    students.push({
+                        id: Date.now() + i,
+                        name: name,
+                        class: cls,
+                        honorCount: 0,
+                        lastHonored: null
+                    });
+                    importedCount++;
+                } else {
+                    skippedCount++;
+                }
+            }
+            
+            saveData();
+            renderStudents();
+            updateStats();
+            
+            const status = document.getElementById('importStatus');
+            status.innerHTML = `✅ تم استيراد <strong>${importedCount}</strong> طالبة` + 
+                              (skippedCount > 0 ? ` (تم تخطي ${skippedCount} مكررة)` : '');
+            
+            showNotification(`🎉 تم استيراد ${importedCount} طالبة!`);
+        }
+        
+        function downloadTemplate() {
+            const template = [['الاسم', 'الصف'], ['فاطمة الأحمد', 'أولى ثانوي'], ['نورة العلي', 'ثانية ثانوي']];
+            const ws = XLSX.utils.aoa_to_sheet(template);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'الطالبات');
+            XLSX.writeFile(wb, 'نموذج_استيراد_الطالبات.xlsx');
+        }
+        
+        // ========== إدارة الطالبات ==========
+        function renderStudents() {
+            const list = document.getElementById('studentList');
+            list.innerHTML = '';
+            
+            if (students.length === 0) {
+                list.innerHTML = '<div style="text-align: center; color: var(--gold); padding: 40px;">لا يوجد طالبات - استورد من Excel أولاً</div>';
+                return;
+            }
+            
+            // ترتيب حسب عدد التكريمات تنازلياً
+            const sorted = [...students].sort((a, b) => b.honorCount - a.honorCount);
+            
+            sorted.forEach(student => {
+                const isSelected = selectedStudents.includes(student.id);
+                const div = document.createElement('div');
+                div.className = 'student-item' + (isSelected ? ' selected' : '');
+                div.innerHTML = `
+                    <div style="flex: 1;">
+                        <div style="font-weight: 700; font-size: 1.1rem;">${student.name}</div>
+                        <div style="font-size: 0.9rem; opacity: 0.8;">${student.class}</div>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                        <span class="honor-badge">${student.honorCount} تكريمات</span>
+                        <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                               onchange="toggleStudent(${student.id})" 
+                               style="width: 22px; height: 22px; cursor: pointer;">
+                    </div>
+                `;
+                div.onclick = (e) => {
+                    if (e.target.tagName !== 'INPUT') toggleStudent(student.id);
+                };
+                list.appendChild(div);
+            });
+            
+            updateButton();
+        }
+        
+        function toggleStudent(id) {
+            const index = selectedStudents.indexOf(id);
+            if (index > -1) {
+                selectedStudents.splice(index, 1);
+            } else {
+                selectedStudents.push(id);
+            }
+            renderStudents();
+            updateStats();
+        }
+        
+        function selectAll() {
+            selectedStudents = students.map(s => s.id);
+            renderStudents();
+            showNotification(`تم تحديد ${selectedStudents.length} طالبة`);
+        }
+        
+        function clearSelection() {
+            selectedStudents = [];
+            selectedWord = '';
+            document.querySelectorAll('.word-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('currentWord').textContent = 'لم تُختر بعد';
+            renderStudents();
+        }
+        
+        function clearAllData() {
+            if (!confirm('⚠️ حذف كل البيانات؟')) return;
+            students = [];
+            honorHistory = [];
+            selectedStudents = [];
+            selectedWord = '';
+            localStorage.removeItem('honorStudents');
+            localStorage.removeItem('honorHistory');
+            renderStudents();
+            updateStats();
+            renderHistory();
+            document.getElementById('importStatus').textContent = '';
+            showNotification('تم حذف جميع البيانات');
+        }
+        
+        // ========== الكلمات التحفيزية ==========
+        function selectWord(word) {
+            selectedWord = word;
+            document.getElementById('currentWord').textContent = word;
+            document.getElementById('phraseSelect').value = word;
+            updateButton();
+        }
+
+        function selectPhrase(phrase) {
+            if (phrase) {
+                selectedWord = phrase;
+                document.getElementById('currentWord').textContent = phrase;
+                updateButton();
+            }
+        }
+        
+        function updateButton() {
+            const btn = document.getElementById('honorBtn');
+            const canHonor = selectedStudents.length > 0 && selectedWord;
+            btn.disabled = !canHonor;
+            btn.innerHTML = canHonor 
+                ? `<i class="fas fa-crown"></i> تكريم ${selectedStudents.length} طالبة (${selectedWord})` 
+                : '<i class="fas fa-crown"></i> تكريم المختارات';
+        }
+        
+        // ========== الإحصائيات ==========
+        function updateStats() {
+            document.getElementById('totalStudents').textContent = students.length;
+            
+            const totalHonored = students.filter(s => s.honorCount > 0).length;
+            document.getElementById('totalHonored').textContent = totalHonored;
+            
+            const percentage = students.length > 0 ? Math.round((totalHonored / students.length) * 100) : 0;
+            const progressFill = document.getElementById('honorPercentage');
+            progressFill.style.width = percentage + '%';
+            progressFill.textContent = percentage + '%';
+            
+            document.getElementById('todayHonorees').textContent = selectedStudents.length;
+            
+            updateTopStudent();
+            updateChart();
+        }
+        
+        function updateTopStudent() {
+            if (students.length === 0 || students.every(s => s.honorCount === 0)) {
+                document.getElementById('topStudentCard').style.display = 'none';
+                document.getElementById('noTopStudent').style.display = 'block';
+                return;
+            }
+            
+            const top = students.reduce((a, b) => a.honorCount > b.honorCount ? a : b);
+            
+            document.getElementById('topStudentCard').style.display = 'block';
+            document.getElementById('noTopStudent').style.display = 'none';
+            document.getElementById('topStudentName').textContent = top.name;
+            document.getElementById('topStudentClass').textContent = top.class;
+            document.getElementById('topStudentCount').textContent = top.honorCount;
+        }
+        
+        function initChart() {
+            const ctx = document.getElementById('honorChart').getContext('2d');
+            honorChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['لم تُكرم', 'تكرمت مرة', 'تكرمت مرتين', '3+ تكريمات'],
+                    datasets: [{
+                        data: [0, 0, 0, 0],
+                        backgroundColor: ['#666', '#FFD700', '#FFA500', '#FF6B6B'],
+                        borderColor: '#5C0011',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#FFD700', font: { family: 'Cairo' } }
+                        }
+                    }
+                }
+            });
+        }
+        
+        function updateChart() {
+            if (!honorChart) return;
+            
+            const counts = [0, 0, 0, 0]; // 0, 1, 2, 3+
+            students.forEach(s => {
+                if (s.honorCount === 0) counts[0]++;
+                else if (s.honorCount === 1) counts[1]++;
+                else if (s.honorCount === 2) counts[2]++;
+                else counts[3]++;
+            });
+            
+            honorChart.data.datasets[0].data = counts;
+            honorChart.update();
+        }
+        
+        // ========== مؤثرات الاحتفال ==========
+        function playSounds() {
+            if (!audioContext) return;
+
+            // ====== صوت التصفيق الحقيقي ======
+            // إنشاء تصفيقات متعددة بشكل عشوائي
+            const claps = 20;
+
+            for (let i = 0; i < claps; i++) {
+                setTimeout(() => {
+                    // كل تصفيقة هي مزيج من عدة أصوات قصيرة
+                    const createClap = () => {
+                        const osc = audioContext.createOscillator();
+                        const gain = audioContext.createGain();
+
+                        // تنوع في التردد لمحاكاة التصفيق
+                        const freq = 800 + Math.random() * 600;
+                        osc.frequency.setValueAtTime(freq, audioContext.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(freq * 0.5, audioContext.currentTime + 0.05);
+
+                        // شكل الموجة يحدد نوع الصوت
+                        osc.type = ['sine', 'triangle', 'sawtooth'][Math.floor(Math.random() * 3)];
+
+                        // حجم الصوت يتناقص بسرعة
+                        gain.gain.setValueAtTime(0.3 + Math.random() * 0.2, audioContext.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.08);
+
+                        osc.connect(gain);
+                        gain.connect(audioContext.destination);
+
+                        osc.start(audioContext.currentTime);
+                        osc.stop(audioContext.currentTime + 0.08);
+                    };
+
+                    // كل تصفيقة عبارة عن 3-5 أصوات متداخلة
+                    const layers = 3 + Math.floor(Math.random() * 3);
+                    for (let j = 0; j < layers; j++) {
+                        setTimeout(createClap, j * 5);
+                    }
+
+                }, i * 80 + Math.random() * 40);
+            }
+
+            // ====== نغمة احتفالية ======
+            setTimeout(() => {
+                const melody = [
+                    { freq: 523.25, duration: 0.3 }, // C5
+                    { freq: 659.25, duration: 0.3 }, // E5
+                    { freq: 783.99, duration: 0.3 }, // G5
+                    { freq: 1046.50, duration: 0.5 } // C6
+                ];
+
+                melody.forEach((note, i) => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+
+                    osc.type = 'sine';
+                    osc.frequency.value = note.freq;
+
+                    gain.gain.setValueAtTime(0.25, audioContext.currentTime + i * 0.25);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + i * 0.25 + note.duration);
+
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+
+                    osc.start(audioContext.currentTime + i * 0.25);
+                    osc.stop(audioContext.currentTime + i * 0.25 + note.duration + 0.1);
+                });
+            }, 600);
+
+            // ====== نغمة فرح إضافية (أكورد) ======
+            setTimeout(() => {
+                const chord = [523.25, 659.25, 783.99, 1046.50]; // C Major chord
+
+                chord.forEach((freq, i) => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.value = freq;
+
+                    gain.gain.setValueAtTime(0.15, audioContext.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 1.0);
+
+                    osc.connect(gain);
+                    gain.connect(audioContext.destination);
+
+                    osc.start(audioContext.currentTime);
+                    osc.stop(audioContext.currentTime + 1.2);
+                });
+            }, 1500);
+        }
+        
+        function createBalloons() {
+            const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFD700', '#FF69B4'];
+            for (let i = 0; i < 25; i++) {
+                setTimeout(() => {
+                    const b = document.createElement('div');
+                    b.className = 'balloon';
+                    b.style.left = Math.random() * 100 + '%';
+                    b.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    b.style.animationDuration = (5 + Math.random() * 3) + 's';
+                    document.body.appendChild(b);
+                    setTimeout(() => b.remove(), 8000);
+                }, i * 250);
+            }
+        }
+        
+        function createFireworks() {
+            const colors = ['#FFD700', '#FF6B6B', '#4ECDC4', '#FFA500', '#FF69B4'];
+            for (let f = 0; f < 5; f++) {
+                setTimeout(() => {
+                    const x = Math.random() * window.innerWidth;
+                    const y = Math.random() * window.innerHeight * 0.5;
+                    for (let i = 0; i < 30; i++) {
+                        const p = document.createElement('div');
+                        p.className = 'firework-particle';
+                        p.style.left = x + 'px';
+                        p.style.top = y + 'px';
+                        p.style.background = colors[Math.floor(Math.random() * colors.length)];
+                        const angle = (Math.PI * 2 * i) / 30;
+                        const velocity = 100 + Math.random() * 50;
+                        p.style.setProperty('--tx', Math.cos(angle) * velocity + 'px');
+                        p.style.setProperty('--ty', Math.sin(angle) * velocity + 'px');
+                        document.body.appendChild(p);
+                        setTimeout(() => p.remove(), 1500);
+                    }
+                }, f * 400);
+            }
+        }
+        
+        function createSparkles() {
+            const symbols = ['✨', '⭐', '💫', '✦', '🌟'];
+            for (let i = 0; i < 40; i++) {
+                setTimeout(() => {
+                    const s = document.createElement('div');
+                    s.className = 'sparkle';
+                    s.textContent = symbols[Math.floor(Math.random() * symbols.length)];
+                    s.style.left = Math.random() * 100 + '%';
+                    s.style.top = Math.random() * 100 + '%';
+                    document.body.appendChild(s);
+                    setTimeout(() => s.remove(), 2000);
+                }, i * 80);
+            }
+        }
+        
+        function showCelebrationText() {
+            const existing = document.querySelector('.celebration-text');
+            if (existing) existing.remove();
+            
+            const text = document.createElement('div');
+            text.className = 'celebration-text';
+            text.innerHTML = `🎉 مبروك! 🎉<br><span style="font-size: 1.5rem;">${selectedStudents.length} طالبات متميزات</span>`;
+            document.body.appendChild(text);
+            setTimeout(() => text.remove(), 3000);
+        }
+        
+        function triggerConfetti() {
+            const end = Date.now() + 3000;
+            const interval = setInterval(() => {
+                if (Date.now() > end) return clearInterval(interval);
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 },
+                    colors: ['#FFD700', '#FFA500', '#FF0000', '#FFFFFF']
+                });
+            }, 250);
+        }
+        
+        // ========== التكريم والسجل ==========
+        function honorStudents() {
+            if (selectedStudents.length === 0 || !selectedWord) return;
+            
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('ar-SA');
+            const dayStr = now.toLocaleDateString('ar-SA', { weekday: 'long' });
+            
+            // تحديث الطالبات وإضافة للسجل
+            selectedStudents.forEach(id => {
+                const student = students.find(s => s.id === id);
+                if (student) {
+                    student.honorCount++;
+                    student.lastHonored = now.toISOString();
+                    
+                    // إضافة للسجل
+                    honorHistory.push({
+                        id: Date.now() + Math.random(),
+                        studentId: student.id,
+                        studentName: student.name,
+                        studentClass: student.class,
+                        word: selectedWord,
+                        date: dateStr,
+                        day: dayStr,
+                        timestamp: now.toISOString(),
+                        honorNumber: student.honorCount
+                    });
+                }
+            });
+            
+            saveData();
+            renderStudents();
+            updateStats();
+            renderHistory();
+            
+            // عرض المكرمات
+            renderHonorees();
+            
+            // احتفال
+            playSounds();
+            createBalloons();
+            createFireworks();
+            createSparkles();
+            showCelebrationText();
+            triggerConfetti();
+            
+            showNotification(`🎉 تم تكريم ${selectedStudents.length} طالبة كـ "${selectedWord}"!`);
+            
+            // إعادة تعيين
+            selectedStudents = [];
+            renderStudents();
+        }
+        
+        function renderHonorees() {
+            const container = document.getElementById('honoreesContainer');
+            container.innerHTML = '';
+            
+            const honorees = students.filter(s => selectedStudents.includes(s.id));
+            
+            honorees.forEach((student, index) => {
+                const card = document.createElement('div');
+                card.className = 'honoree-card';
+                card.innerHTML = `
+                    <div class="crown-icon"><i class="fas fa-trophy"></i></div>
+                    <div class="honoree-name">${student.name}</div>
+                    <div style="color: var(--cream);">${student.class}</div>
+                    <div style="background: var(--gold); color: var(--royal-red-dark); padding: 8px 20px; border-radius: 25px; display: inline-block; margin: 10px 0; font-weight: 700;">
+                        ${selectedWord}
+                    </div>
+                    <div style="background: rgba(255,215,0,0.2); color: var(--gold); padding: 5px 15px; border-radius: 20px; border: 2px solid var(--gold);">
+                        <i class="fas fa-medal"></i> ${student.honorCount} مرات
+                    </div>
+                `;
+                container.appendChild(card);
+                
+                setTimeout(() => {
+                    card.classList.add('shake');
+                    setTimeout(() => card.classList.remove('shake'), 500);
+                }, 500 + index * 200);
+            });
+        }
+        
+        function renderHistory() {
+            const tbody = document.getElementById('historyBody');
+            
+            if (honorHistory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--gold); padding: 30px;">لا توجد تكريمات مسجلة بعد</td></tr>';
+                return;
+            }
+            
+            // ترتيب تنازلي حسب التاريخ
+            const sorted = [...honorHistory].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            tbody.innerHTML = sorted.map(record => `
+                <tr>
+                    <td>${record.date}</td>
+                    <td>${record.day}</td>
+                    <td style="font-weight: 700; color: var(--gold);">${record.studentName}</td>
+                    <td>${record.studentClass}</td>
+                    <td><span style="background: var(--gold); color: var(--royal-red-dark); padding: 3px 10px; border-radius: 15px;">${record.word}</span></td>
+                    <td style="font-weight: 700;">${record.honorNumber}</td>
+                </tr>
+            `).join('');
+        }
+        
+        // ========== التصدير ==========
+        function exportToExcel() {
+            if (honorHistory.length === 0) {
+                showNotification('لا يوجد سجل للتصدير!', 'error');
+                return;
+            }
+            
+            const data = honorHistory.map(h => ({
+                'التاريخ': h.date,
+                'اليوم': h.day,
+                'اسم الطالبة': h.studentName,
+                'الصف': h.studentClass,
+                'الكلمة التحفيزية': h.word,
+                'رقم التكريم': h.honorNumber
+            }));
+            
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'سجل التكريمات');
+            XLSX.writeFile(wb, `سجل_التكريمات_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+            
+            showNotification('✅ تم تصدير السجل بنجاح');
+        }
+        
+        function exportFullReport() {
+            const wb = XLSX.utils.book_new();
+            
+            // ورقة 1: ملخص إحصائي
+            const summary = [{
+                'إجمالي الطالبات': students.length,
+                'المكرمات': students.filter(s => s.honorCount > 0).length,
+                'نسبة التكريم': students.length > 0 ? Math.round((students.filter(s => s.honorCount > 0).length / students.length) * 100) + '%' : '0%',
+                'إجمالي التكريمات': honorHistory.length,
+                'الطالبة الأكثر تكريماً': students.length > 0 ? students.reduce((a, b) => a.honorCount > b.honorCount ? a : b).name : '-'
+            }];
+            
+            const ws1 = XLSX.utils.json_to_sheet(summary);
+            XLSX.utils.book_append_sheet(wb, ws1, 'ملخص');
+            
+            // ورقة 2: قائمة الطالبات
+            const studentsData = students.map(s => ({
+                'الاسم': s.name,
+                'الصف': s.class,
+                'مرات التكريم': s.honorCount,
+                'آخر تكريم': s.lastHonored ? new Date(s.lastHonored).toLocaleDateString('ar-SA') : '-'
+            }));
+            
+            const ws2 = XLSX.utils.json_to_sheet(studentsData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'قائمة الطالبات');
+            
+            // ورقة 3: السجل التفصيلي
+            const historyData = honorHistory.map(h => ({
+                'التاريخ': h.date,
+                'اليوم': h.day,
+                'الطالبة': h.studentName,
+                'الصف': h.studentClass,
+                'الكلمة': h.word,
+                'التكريم رقم': h.honorNumber
+            }));
+            
+            const ws3 = XLSX.utils.json_to_sheet(historyData);
+            XLSX.utils.book_append_sheet(wb, ws3, 'السجل التفصيلي');
+            
+            XLSX.writeFile(wb, `تقرير_كأس_التفوق_الكامل_${new Date().toLocaleDateString('ar-SA')}.xlsx`);
+            showNotification('✅ تم تصدير التقرير الكامل');
+        }
+        
+        // ========== أولياء الأمور ==========
+        function refreshParentsMessage() {
+            const msgDiv = document.getElementById('parentsMessage');
+            let newIndex;
+            do {
+                newIndex = Math.floor(Math.random() * parentsMessages.length);
+            } while (newIndex === currentMessageIndex && parentsMessages.length > 1);
+            
+            currentMessageIndex = newIndex;
+            
+            msgDiv.style.opacity = '0';
+            msgDiv.style.transform = 'scale(0.9)';
+            
+            setTimeout(() => {
+                msgDiv.textContent = parentsMessages[currentMessageIndex];
+                msgDiv.style.opacity = '1';
+                msgDiv.style.transform = 'scale(1)';
+            }, 300);
+        }
+        
+        // ========== الحفظ ==========
+        function saveData() {
+            localStorage.setItem('honorStudents', JSON.stringify(students));
+            localStorage.setItem('honorHistory', JSON.stringify(honorHistory));
+        }
+        
+        function showNotification(msg, type = 'success') {
+            const notif = document.getElementById('notification');
+            notif.textContent = msg;
+            notif.className = 'notification show' + (type === 'error' ? ' error' : '');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+    </script>
+</body>
+</html>
